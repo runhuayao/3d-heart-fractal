@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Three.js 三维爱心 - 3D Heart</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow: hidden;
+            color: white;
+        }
+        
+        #container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        #controls {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            z-index: 100;
+            min-width: 320px;
+        }
+        
+        .control-group {
+            margin-bottom: 15px;
+        }
+        
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        .control-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        input[type="range"] {
+            flex: 1;
+            height: 6px;
+            border-radius: 3px;
+            background: #333;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #ff6b6b;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+        
+        .value-display {
+            min-width: 50px;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #ff6b6b;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            color: white;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .formula {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            line-height: 1.4;
+        }
+        
+        .formula-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #ff6b6b;
+        }
+        
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 50;
+        }
+        
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #ff6b6b;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div id="loading">
+            <div class="spinner"></div>
+            <div>加载Three.js中...</div>
+        </div>
+        
+        <div id="controls">
+            <div class="formula">
+                <div class="formula-title">爱心参数方程</div>
+                <div>x = sin(u) × (15sin(v) - 4sin(3v))</div>
+                <div>y = 8cos(u)</div>
+                <div>z = sin(u) × (15cos(v) - 5cos(2v) - 2cos(3v) - cos(v))</div>
+                <div style="margin-top: 5px; font-size: 10px; opacity: 0.8;">其中 u ∈ [0, π], v ∈ [0, 2π]</div>
+            </div>
+            
+            <div class="control-group">
+                <label>U 步数 (经度分辨率)</label>
+                <div class="control-row">
+                    <input type="range" id="uSteps" min="10" max="100" value="50">
+                    <span class="value-display" id="uValue">50</span>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <label>V 步数 (纬度分辨率)</label>
+                <div class="control-row">
+                    <input type="range" id="vSteps" min="20" max="200" value="100">
+                    <span class="value-display" id="vValue">100</span>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <label>爱心大小</label>
+                <div class="control-row">
+                    <input type="range" id="heartSize" min="0.5" max="3" step="0.1" value="1.5">
+                    <span class="value-display" id="sizeValue">1.5</span>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <label>旋转速度</label>
+                <div class="control-row">
+                    <input type="range" id="rotationSpeed" min="0" max="0.02" step="0.001" value="0.005">
+                    <span class="value-display" id="speedValue">0.005</span>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <div class="checkbox-group">
+                    <input type="checkbox" id="autoRotate" checked>
+                    <label for="autoRotate">自动旋转</label>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <div class="checkbox-group">
+                    <input type="checkbox" id="wireframe">
+                    <label for="wireframe">线框模式</label>
+                </div>
+            </div>
+            
+            <div class="button-group">
+                <button id="exportBtn">导出图片</button>
+                <button id="resetBtn">重置视角</button>
+                <button id="presetBtn">高质量预设</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    
+    <script>
+        // 全局变量
+        let scene, camera, renderer, controls;
+        let heartMesh, heartGeometry;
+        let animationId;
+        
+        // 参数
+        let uSteps = 50;
+        let vSteps = 100;
+        let heartSize = 1.5;
+        let rotationSpeed = 0.005;
+        let autoRotate = true;
+        let wireframe = false;
+        
+        // 爱心参数方程 - 使用用户提供的公式
+        function heartFunction(u, v) {
+            const x = Math.sin(u) * (15 * Math.sin(v) - 4 * Math.sin(3 * v));
+            const y = 8 * Math.cos(u);
+            const z = Math.sin(u) * (15 * Math.cos(v) - 5 * Math.cos(2 * v) - 2 * Math.cos(3 * v) - Math.cos(v));
+            return new THREE.Vector3(x * heartSize * 0.02, y * heartSize * 0.02, z * heartSize * 0.02);
+        }
+        
+        // 初始化Three.js
+        function init() {
+            // 创建场景
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x000011);
+            
+            // 创建相机
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(5, 3, 5);
+            
+            // 创建渲染器
+            renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.getElementById('container').appendChild(renderer.domElement);
+            
+            // 创建控制器
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.enableZoom = true;
+            controls.enablePan = true;
+            
+            // 添加光源
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(10, 10, 5);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            scene.add(directionalLight);
+            
+            const pointLight1 = new THREE.PointLight(0xff6b6b, 1, 100);
+            pointLight1.position.set(5, 5, 5);
+            scene.add(pointLight1);
+            
+            const pointLight2 = new THREE.PointLight(0x6b6bff, 0.8, 100);
+            pointLight2.position.set(-5, -5, -5);
+            scene.add(pointLight2);
+            
+            // 创建爱心几何体
+            createHeartGeometry();
+            
+            // 隐藏加载界面
+            document.getElementById('loading').style.display = 'none';
+            
+            // 开始动画循环
+            animate();
+        }
+        
+        // 创建爱心几何体
+        function createHeartGeometry() {
+            if (heartMesh) {
+                scene.remove(heartMesh);
+            }
+            
+            heartGeometry = new THREE.ParametricGeometry(
+                (u, v, target) => {
+                    const uParam = u * Math.PI; // u: 0 to π
+                    const vParam = v * 2 * Math.PI; // v: 0 to 2π
+                    const point = heartFunction(uParam, vParam);
+                    target.copy(point);
+                },
+                uSteps,
+                vSteps
+            );
+            
+            heartGeometry.computeVertexNormals();
+            
+            // 创建材质
+            const material = new THREE.MeshPhongMaterial({
+                color: 0xff6b6b,
+                shininess: 100,
+                wireframe: wireframe,
+                side: THREE.DoubleSide
+            });
+            
+            // 添加渐变色
+            const colors = [];
+            const positions = heartGeometry.attributes.position;
+            
+            for (let i = 0; i < positions.count; i++) {
+                const y = positions.getY(i);
+                const normalizedY = (y + 2) / 4; // 归一化Y坐标
+                
+                // 创建从红色到粉色的渐变
+                const r = 1.0;
+                const g = 0.4 + normalizedY * 0.4;
+                const b = 0.4 + normalizedY * 0.4;
+                
+                colors.push(r, g, b);
+            }
+            
+            heartGeometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            
+            material.vertexColors = true;
+            
+            heartMesh = new THREE.Mesh(heartGeometry, material);
+            heartMesh.castShadow = true;
+            heartMesh.receiveShadow = true;
+            
+            scene.add(heartMesh);
+        }
+        
+        // 动画循环
+        function animate() {
+            animationId = requestAnimationFrame(animate);
+            
+            if (autoRotate && heartMesh) {
+                heartMesh.rotation.y += rotationSpeed;
+            }
+            
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        
+        // 窗口大小调整
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        // 导出图片
+        function exportImage() {
+            const link = document.createElement('a');
+            link.download = 'threejs-3d-heart.png';
+            link.href = renderer.domElement.toDataURL('image/png');
+            link.click();
+        }
+        
+        // 重置视角
+        function resetCamera() {
+            camera.position.set(5, 3, 5);
+            controls.reset();
+        }
+        
+        // 高质量预设
+        function applyHighQualityPreset() {
+            document.getElementById('uSteps').value = 80;
+            document.getElementById('vSteps').value = 160;
+            document.getElementById('heartSize').value = 2.0;
+            updateParameters();
+        }
+        
+        // 更新参数
+        function updateParameters() {
+            uSteps = parseInt(document.getElementById('uSteps').value);
+            vSteps = parseInt(document.getElementById('vSteps').value);
+            heartSize = parseFloat(document.getElementById('heartSize').value);
+            rotationSpeed = parseFloat(document.getElementById('rotationSpeed').value);
+            autoRotate = document.getElementById('autoRotate').checked;
+            wireframe = document.getElementById('wireframe').checked;
+            
+            // 更新显示值
+            document.getElementById('uValue').textContent = uSteps;
+            document.getElementById('vValue').textContent = vSteps;
+            document.getElementById('sizeValue').textContent = heartSize;
+            document.getElementById('speedValue').textContent = rotationSpeed;
+            
+            // 重新创建几何体
+            createHeartGeometry();
+        }
+        
+        // 事件监听器
+        window.addEventListener('resize', onWindowResize);
+        
+        // 等待Three.js加载完成
+        function waitForThree() {
+            if (typeof THREE !== 'undefined' && THREE.OrbitControls) {
+                init();
+                
+                // 绑定控件事件
+                document.getElementById('uSteps').addEventListener('input', updateParameters);
+                document.getElementById('vSteps').addEventListener('input', updateParameters);
+                document.getElementById('heartSize').addEventListener('input', updateParameters);
+                document.getElementById('rotationSpeed').addEventListener('input', updateParameters);
+                document.getElementById('autoRotate').addEventListener('change', updateParameters);
+                document.getElementById('wireframe').addEventListener('change', updateParameters);
+                
+                document.getElementById('exportBtn').addEventListener('click', exportImage);
+                document.getElementById('resetBtn').addEventListener('click', resetCamera);
+                document.getElementById('presetBtn').addEventListener('click', applyHighQualityPreset);
+                
+                // 初始化参数显示
+                updateParameters();
+            } else {
+                setTimeout(waitForThree, 100);
+            }
+        }
+        
+        // 开始等待Three.js加载
+        waitForThree();
+        
+        console.log('Three.js 三维爱心项目已启动!');
+        console.log('使用的数学公式:');
+        console.log('x = sin(u) × (15sin(v) - 4sin(3v))');
+        console.log('y = 8cos(u)');
+        console.log('z = sin(u) × (15cos(v) - 5cos(2v) - 2cos(3v) - cos(v))');
+        console.log('其中 u ∈ [0, π], v ∈ [0, 2π]');
+    </script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/3d-heart-fractal.html"
+    }
+  ]
+}
