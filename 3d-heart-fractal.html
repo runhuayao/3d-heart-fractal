@@ -123,8 +123,21 @@
       </div>
       <div class="row">
         <label>参数动画</label>
-        <input id="animate" type="checkbox" disabled />
-        <span>已禁用</span>
+        <input id="animate" type="checkbox" />
+        <span id="animateStatus">启用</span>
+      </div>
+      <div class="row">
+        <label>动画速度</label>
+        <input id="animSpeed" type="range" min="0.1" max="2" step="0.1" value="0.5" />
+        <span id="speedVal">0.5</span>
+      </div>
+      <div id="viewBtns" style="margin: 8px 0;">
+        <div style="font-size: 12px; margin-bottom: 4px; font-weight: 600;">视角切换:</div>
+        <div style="display: flex; gap: 4px;">
+          <button id="topView">俯视图</button>
+          <button id="frontView">正视图</button>
+          <button id="sideView">侧视图</button>
+        </div>
       </div>
       <div id="btns">
         <button id="export">导出 PNG</button>
@@ -163,11 +176,19 @@
     const vInput = document.getElementById('vSteps');
     const hInput = document.getElementById('hSize');
     const animateInput = document.getElementById('animate');
+    const animSpeedInput = document.getElementById('animSpeed');
     const uVal = document.getElementById('uVal');
     const vVal = document.getElementById('vVal');
     const hVal = document.getElementById('hVal');
+    const speedVal = document.getElementById('speedVal');
+    const animateStatus = document.getElementById('animateStatus');
     
-    // 移除了动画参数
+    // 动画参数
+    let animationEnabled = false;
+    let animationSpeed = 0.5;
+    let animationTime = 0;
+    let baseUSteps = 50;
+    let baseVSteps = 80;
 
     // 参数化爱心函数 - 使用用户提供的公式
     function paramHeart(u, v) {
@@ -287,6 +308,47 @@
       localStorage.removeItem('heartOrientation');
       alert('已恢复默认朝向！');
     }
+    
+    // 视角切换功能
+    function setTopView() {
+      camR = 85;
+      camPhi = Math.PI/2;
+      camTheta = Math.PI/2; // 俯视图
+    }
+    
+    function setFrontView() {
+      camR = 85;
+      camPhi = Math.PI/2;
+      camTheta = 0; // 正视图
+    }
+    
+    function setSideView() {
+      camR = 85;
+      camPhi = 0; // 侧视图
+      camTheta = 0;
+    }
+    
+    // 更新动画参数
+    function updateAnimation() {
+      if (animationEnabled) {
+        animationTime += animationSpeed * 0.02;
+        
+        // u参数在基础值附近振荡
+        const uVariation = Math.sin(animationTime) * 15;
+        const vVariation = Math.cos(animationTime * 0.8) * 10;
+        
+        const newU = Math.max(20, Math.min(100, baseUSteps + uVariation));
+        const newV = Math.max(30, Math.min(100, baseVSteps + vVariation));
+        
+        uInput.value = newU;
+        vInput.value = newV;
+        
+        uVal.textContent = Math.round(newU);
+        vVal.textContent = Math.round(newV);
+        
+        buildHearts(newU, newV, +hInput.value);
+      }
+    }
 
     // 获取相机
     function getCamera(){
@@ -385,6 +447,12 @@
       const currentU = +uInput.value;
       const currentV = +vInput.value;
       
+      // 更新基础值（用于动画）
+      if (!animationEnabled) {
+        baseUSteps = currentU;
+        baseVSteps = currentV;
+      }
+      
       uVal.textContent = Math.round(currentU);
       vVal.textContent = Math.round(currentV);
       hVal.textContent = parseFloat(hInput.value).toFixed(3);
@@ -395,6 +463,26 @@
     uInput.addEventListener('input', rebuild);
     vInput.addEventListener('input', rebuild);
     hInput.addEventListener('input', rebuild);
+    
+    // 动画控制事件
+    animateInput.addEventListener('change', () => {
+      animationEnabled = animateInput.checked;
+      animateStatus.textContent = animationEnabled ? '启用' : '禁用';
+      if (animationEnabled) {
+        baseUSteps = +uInput.value;
+        baseVSteps = +vInput.value;
+      }
+    });
+    
+    animSpeedInput.addEventListener('input', () => {
+      animationSpeed = +animSpeedInput.value;
+      speedVal.textContent = animationSpeed.toFixed(1);
+    });
+    
+    // 视角切换按钮事件
+    document.getElementById('topView').addEventListener('click', setTopView);
+    document.getElementById('frontView').addEventListener('click', setFrontView);
+    document.getElementById('sideView').addEventListener('click', setSideView);
     
     document.getElementById('hi').addEventListener('click', ()=>{
       uInput.value=100;
@@ -423,6 +511,7 @@
     // 动画循环
     function loop(){
       requestAnimationFrame(loop);
+      updateAnimation(); // 更新动画参数
       draw();
     }
 
