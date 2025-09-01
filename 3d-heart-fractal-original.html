@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>3D Heart of Hearts — 三维爱心</title>
+  <style>
+    html, body { 
+      height: 100%; 
+      margin: 0; 
+      background: #0b0b10; 
+      color: #111; 
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial; 
+      overflow: hidden;
+    }
+    #wrap { 
+      position: relative; 
+      height: 100vh; 
+      width: 100vw;
+    }
+    #cv { 
+      width: 100%; 
+      height: 100%; 
+      display: block; 
+      cursor: grab;
+    }
+    #cv:active {
+      cursor: grabbing;
+    }
+    #ui { 
+      position: absolute; 
+      top: 12px; 
+      left: 12px; 
+      background: rgba(255,255,255,.85); 
+      backdrop-filter: blur(8px); 
+      border-radius: 14px; 
+      padding: 12px; 
+      box-shadow: 0 8px 30px rgba(0,0,0,.25); 
+      min-width: 300px;
+    }
+    #ui .row { 
+      display: grid; 
+      grid-template-columns: 110px 180px 64px; 
+      align-items: center; 
+      gap: 8px; 
+      margin: 6px 0; 
+      font-size: 12px; 
+    }
+    #ui h1 { 
+      margin: 0 0 6px; 
+      font-size: 14px; 
+      font-weight: 700; 
+      color: #222; 
+    }
+    #ui input[type="range"] { 
+      width: 100%; 
+    }
+    #ui input[type="checkbox"] { 
+      width: 16px; 
+      height: 16px; 
+    }
+    #btns { 
+      display:flex; 
+      gap:8px; 
+      margin-top:8px; 
+    }
+    button { 
+      padding: 6px 10px; 
+      border-radius: 10px; 
+      border: 1px solid #d0d0d0; 
+      background: #fff; 
+      cursor: pointer; 
+      font-size: 12px;
+    }
+    button:hover {
+      background: #f5f5f5;
+    }
+    button:active { 
+      transform: translateY(1px); 
+    }
+    .info {
+      margin-top: 8px;
+      padding: 8px;
+      background: rgba(0,100,200,0.1);
+      border-radius: 8px;
+      font-size: 11px;
+      color: #333;
+    }
+    .formula {
+      font-family: 'Courier New', monospace;
+      font-size: 10px;
+      margin: 4px 0;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <div id="wrap">
+    <canvas id="cv"></canvas>
+    <div id="ui">
+      <h1>3D Heart of Hearts - 三维爱心</h1>
+      <div class="info">
+        <div>数学公式 (参数方程):</div>
+        <div class="formula">x = sin(u) × (15sin(v) - 4sin(3v))</div>
+        <div class="formula">y = 8cos(u)</div>
+        <div class="formula">z = sin(u) × (15cos(v) - 5cos(2v) - 2cos(3v) - cos(v))</div>
+        <div style="margin-top: 4px; font-size: 10px;">其中 u ∈ [0, π], v ∈ [0, 2π]</div>
+      </div>
+      <div class="row">
+        <label>u 步数</label>
+        <input id="uSteps" type="range" min="5" max="300" value="60" />
+        <span id="uVal">60</span>
+      </div>
+      <div class="row">
+        <label>v 步数</label>
+        <input id="vSteps" type="range" min="10" max="500" value="120" />
+        <span id="vVal">120</span>
+      </div>
+      <div class="row">
+        <label>爱心大小</label>
+        <input id="hSize" type="range" min="0.03" max="0.12" step="0.001" value="0.06" />
+        <span id="hVal">0.060</span>
+      </div>
+      <div class="row">
+        <label>参数动画</label>
+        <input id="animate" type="checkbox" checked />
+        <span>启用</span>
+      </div>
+      <div id="btns">
+        <button id="export">导出 PNG</button>
+        <button id="hi">高密度预设</button>
+        <button id="reset">重置视角</button>
+        <button id="saveOrientation">保存朝向</button>
+        <button id="restoreDefault">恢复默认</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('cv');
+    const ctx = canvas.getContext('2d');
+
+    // 调整画布大小
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(canvas.clientWidth * dpr || window.innerWidth * dpr);
+      canvas.height = Math.floor(canvas.clientHeight * dpr || window.innerHeight * dpr);
+      if (!canvas.clientWidth) { 
+        canvas.style.width = '100%'; 
+        canvas.style.height = '100%'; 
+      }
+    }
+    
+    function ensureSize() { 
+      if (canvas.width === 0 || canvas.height === 0) { 
+        canvas.width = window.innerWidth; 
+        canvas.height = window.innerHeight; 
+      } 
+    }
+
+    // 获取UI元素
+    const uInput = document.getElementById('uSteps');
+    const vInput = document.getElementById('vSteps');
+    const hInput = document.getElementById('hSize');
+    const animateInput = document.getElementById('animate');
+    const uVal = document.getElementById('uVal');
+    const vVal = document.getElementById('vVal');
+    const hVal = document.getElementById('hVal');
+    
+    // 动画参数
+    let animationTime = 0;
+    let baseUSteps = 60;
+    let baseVSteps = 120;
+
+    // 参数化爱心函数 - 使用用户提供的公式
+    function paramHeart(u, v) {
+      const x = Math.sin(u) * (15 * Math.sin(v) - 4 * Math.sin(3 * v));
+      const y = 8 * Math.cos(u);
+      const z = Math.sin(u) * (15 * Math.cos(v) - 5 * Math.cos(2 * v) - 2 * Math.cos(3 * v) - Math.cos(v));
+      return [x, y, z];
+    }
+
+    // 向量运算函数
+    function sub(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]]}
+    function add(a,b){return [a[0]+b[0],a[1]+b[1],a[2]+b[2]]}
+    function mul(a,s){return [a[0]*s,a[1]*s,a[2]*s]}
+    function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
+    function cross(a,b){return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]}
+    function len(a){return Math.hypot(a[0],a[1],a[2])}
+    function norm(a){const l=len(a)||1; return [a[0]/l,a[1]/l,a[2]/l]}
+
+    // 计算法向量
+    function paramNormal(u, v) {
+      const h = 1e-3;
+      const pu1 = paramHeart(u+h,v), pu2 = paramHeart(u-h,v);
+      const pv1 = paramHeart(u,v+h), pv2 = paramHeart(u,v-h);
+      const Pu = mul(sub(pu1,pu2), 1/(2*h));
+      const Pv = mul(sub(pv1,pv2), 1/(2*h));
+      return norm(cross(Pu, Pv));
+    }
+
+    // 创建2D爱心形状
+    function makeHeart2DShape(n=40, scale=1){
+      const pts = [];
+      for(let i = 0; i <= n; i++){
+        const t = (i / n) * 2 * Math.PI;
+        const x = scale * 16 * Math.pow(Math.sin(t), 3);
+        const y = scale * (13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t));
+        pts.push([x, -y]);
+      }
+      return pts;
+    }
+
+    // 相机参数
+    let camR = 80;
+    let camPhi = 0.3;
+    let camTheta = 0.5;
+    let savedCamPhi = camPhi;
+    let savedCamTheta = camTheta;
+
+    // 投影函数
+    function project(p) {
+      const [x, y, z] = p;
+      const cosP = Math.cos(camPhi), sinP = Math.sin(camPhi);
+      const cosT = Math.cos(camTheta), sinT = Math.sin(camTheta);
+      
+      const x1 = x * cosT - z * sinT;
+      const y1 = y;
+      const z1 = x * sinT + z * cosT;
+      
+      const x2 = x1;
+      const y2 = y1 * cosP - z1 * sinP;
+      const z2 = y1 * sinP + z1 * cosP + camR;
+      
+      const scale = 800 / (z2 + 1);
+      return [canvas.width/2 + x2 * scale, canvas.height/2 - y2 * scale, z2];
+    }
+
+    // 绘制函数
+    function draw() {
+      ensureSize();
+      ctx.fillStyle = '#0b0b10';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      const uSteps = parseInt(uInput.value);
+      const vSteps = parseInt(vInput.value);
+      const heartSize = parseFloat(hInput.value);
+      
+      const triangles = [];
+      
+      for (let i = 0; i < uSteps; i++) {
+        for (let j = 0; j < vSteps; j++) {
+          const u1 = (i / uSteps) * Math.PI;
+          const u2 = ((i + 1) / uSteps) * Math.PI;
+          const v1 = (j / vSteps) * 2 * Math.PI;
+          const v2 = ((j + 1) / vSteps) * 2 * Math.PI;
+          
+          const p1 = paramHeart(u1, v1);
+          const p2 = paramHeart(u2, v1);
+          const p3 = paramHeart(u1, v2);
+          const p4 = paramHeart(u2, v2);
+          
+          const n1 = paramNormal(u1, v1);
+          const n2 = paramNormal(u2, v1);
+          const n3 = paramNormal(u1, v2);
+          const n4 = paramNormal(u2, v2);
+          
+          triangles.push({points: [p1, p2, p3], normals: [n1, n2, n3]});
+          triangles.push({points: [p2, p4, p3], normals: [n2, n4, n3]});
+        }
+      }
+      
+      const projectedTriangles = triangles.map(tri => {
+        const projPoints = tri.points.map(project);
+        const avgZ = (projPoints[0][2] + projPoints[1][2] + projPoints[2][2]) / 3;
+        const avgNormal = [
+          (tri.normals[0][0] + tri.normals[1][0] + tri.normals[2][0]) / 3,
+          (tri.normals[0][1] + tri.normals[1][1] + tri.normals[2][1]) / 3,
+          (tri.normals[0][2] + tri.normals[1][2] + tri.normals[2][2]) / 3
+        ];
+        return {points: projPoints, avgZ, normal: avgNormal};
+      });
+      
+      projectedTriangles.sort((a, b) => b.avgZ - a.avgZ);
+      
+      const lightDir = norm([1, 1, 1]);
+      
+      projectedTriangles.forEach(tri => {
+        const lighting = Math.max(0.2, dot(tri.normal, lightDir));
+        const r = Math.floor(255 * lighting * 0.9);
+        const g = Math.floor(100 * lighting);
+        const b = Math.floor(150 * lighting);
+        
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+        ctx.beginPath();
+        ctx.moveTo(tri.points[0][0], tri.points[0][1]);
+        ctx.lineTo(tri.points[1][0], tri.points[1][1]);
+        ctx.lineTo(tri.points[2][0], tri.points[2][1]);
+        ctx.closePath();
+        ctx.fill();
+      });
+      
+      const heartShape = makeHeart2DShape(60, heartSize * 1000);
+      const projectedHeart = heartShape.map(project);
+      
+      ctx.strokeStyle = '#ff69b4';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      projectedHeart.forEach((p, i) => {
+        if (i === 0) ctx.moveTo(p[0], p[1]);
+        else ctx.lineTo(p[0], p[1]);
+      });
+      ctx.stroke();
+    }
+
+    // 重建函数
+    function rebuild() {
+      if (animateInput.checked) {
+        animationTime += 0.02;
+        const uVariation = Math.sin(animationTime * 0.7) * 20;
+        const vVariation = Math.cos(animationTime * 0.5) * 30;
+        uInput.value = Math.max(5, Math.min(300, baseUSteps + uVariation));
+        vInput.value = Math.max(10, Math.min(500, baseVSteps + vVariation));
+      }
+      
+      uVal.textContent = uInput.value;
+      vVal.textContent = vInput.value;
+      hVal.textContent = parseFloat(hInput.value).toFixed(3);
+      draw();
+    }
+
+    // 动画循环
+    function loop() {
+      rebuild();
+      requestAnimationFrame(loop);
+    }
+
+    // 事件监听器
+    let isDragging = false;
+    let lastX, lastY;
+
+    canvas.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      const deltaX = e.clientX - lastX;
+      const deltaY = e.clientY - lastY;
+      camTheta += deltaX * 0.01;
+      camPhi += deltaY * 0.01;
+      camPhi = Math.max(-Math.PI/2 + 0.1, Math.min(Math.PI/2 - 0.1, camPhi));
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+
+    canvas.addEventListener('mouseup', () => {
+      isDragging = false;
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      camR += e.deltaY * 0.1;
+      camR = Math.max(20, Math.min(200, camR));
+    });
+
+    // UI事件监听器
+    uInput.addEventListener('input', () => {
+      baseUSteps = parseInt(uInput.value);
+    });
+
+    vInput.addEventListener('input', () => {
+      baseVSteps = parseInt(vInput.value);
+    });
+
+    document.getElementById('reset').addEventListener('click', () => {
+      camR = 80;
+      camPhi = 0.3;
+      camTheta = 0.5;
+    });
+
+    document.getElementById('saveOrientation').addEventListener('click', () => {
+      savedCamPhi = camPhi;
+      savedCamTheta = camTheta;
+    });
+
+    document.getElementById('restoreDefault').addEventListener('click', () => {
+      camPhi = savedCamPhi;
+      camTheta = savedCamTheta;
+    });
+
+    document.getElementById('hi').addEventListener('click', () => {
+      uInput.value = 150;
+      vInput.value = 260;
+      baseUSteps = 150;
+      baseVSteps = 260;
+    });
+
+    document.getElementById('export').addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = '3d-heart.png';
+      link.href = canvas.toDataURL();
+      link.click();
+    });
+
+    // 触摸支持
+    let lastTouchX, lastTouchY;
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const touch = e.touches[0];
+      lastTouchX = touch.clientX;
+      lastTouchY = touch.clientY;
+      isDragging = true;
+    });
+
+    canvas.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (!isDragging) return;
+      const touch = e.touches[0];
+      const deltaX = touch.clientX - lastTouchX;
+      const deltaY = touch.clientY - lastTouchY;
+      camTheta += deltaX * 0.01;
+      camPhi += deltaY * 0.01;
+      camPhi = Math.max(-Math.PI/2 + 0.1, Math.min(Math.PI/2 - 0.1, camPhi));
+      lastTouchX = touch.clientX;
+      lastTouchY = touch.clientY;
+    });
+
+    canvas.addEventListener('touchend', () => {
+      isDragging = false;
+    });
+
+    // 初始化
+    window.addEventListener('resize', resize);
+    resize();
+    loop();
+  </script>
+</body>
+</html>
