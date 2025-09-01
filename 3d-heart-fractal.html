@@ -263,7 +263,7 @@
       return [f(0),f(8),f(4),255];
     }
 
-    // 相机参数
+    // 相机参数 - 与v2.0保持一致
     let camR=85, camPhi=Math.PI/2, camTheta=0;
     
     // 默认相机参数
@@ -309,7 +309,7 @@
       alert('已恢复默认朝向！');
     }
     
-    // 视角切换功能
+    // 视角切换功能 - 与v2.0基础角度保持一致
     function setTopView() {
       camR = 85;
       camPhi = Math.PI/2;
@@ -319,7 +319,7 @@
     function setFrontView() {
       camR = 85;
       camPhi = Math.PI/2;
-      camTheta = 0; // 正视图
+      camTheta = 0; // 正视图（v2.0默认角度）
     }
     
     function setSideView() {
@@ -328,14 +328,14 @@
       camTheta = 0;
     }
     
-    // 更新动画参数
+    // 更新动画参数 - 调整为更温和的效果，符合v2.0风格
     function updateAnimation() {
       if (animationEnabled) {
-        animationTime += animationSpeed * 0.02;
+        animationTime += animationSpeed * 0.015;
         
-        // u参数在基础值附近振荡
-        const uVariation = Math.sin(animationTime) * 15;
-        const vVariation = Math.cos(animationTime * 0.8) * 10;
+        // u参数在基础值附近温和振荡，减少幅度
+        const uVariation = Math.sin(animationTime) * 8;
+        const vVariation = Math.cos(animationTime * 0.7) * 6;
         
         const newU = Math.max(20, Math.min(100, baseUSteps + uVariation));
         const newV = Math.max(30, Math.min(100, baseVSteps + vVariation));

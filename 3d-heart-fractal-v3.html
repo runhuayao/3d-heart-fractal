@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D 爱心分形 v3.0 - 动画版本</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 20px;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: #333;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      
+      .container {
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 20px;
+        padding: 30px;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        backdrop-filter: blur(10px);
+        max-width: 1200px;
+        width: 100%;
+      }
+      
+      h1 {
+        text-align: center;
+        color: #4a5568;
+        margin-bottom: 30px;
+        font-size: 2.5em;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+      }
+      
+      .version-info {
+        text-align: center;
+        background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+        color: white;
+        padding: 10px 20px;
+        border-radius: 25px;
+        margin-bottom: 20px;
+        font-weight: bold;
+        box-shadow: 0 4px 15px rgba(238, 90, 36, 0.3);
+      }
+      
+      .main-content {
+        display: flex;
+        gap: 30px;
+        align-items: flex-start;
+      }
+      
+      #canvas {
+        border: 3px solid #e2e8f0;
+        border-radius: 15px;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        background: #000;
+      }
+      
+      .controls {
+        background: #f8fafc;
+        padding: 25px;
+        border-radius: 15px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        min-width: 280px;
+      }
+      
+      .controls h3 {
+        margin-top: 0;
+        color: #2d3748;
+        border-bottom: 2px solid #e2e8f0;
+        padding-bottom: 10px;
+      }
+      
+      .row {
+        margin: 15px 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      
+      label {
+        font-weight: 600;
+        color: #4a5568;
+        min-width: 80px;
+      }
+      
+      input[type="range"] {
+        flex: 1;
+        margin: 0 10px;
+        height: 6px;
+        border-radius: 3px;
+        background: #e2e8f0;
+        outline: none;
+        -webkit-appearance: none;
+      }
+      
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #667eea;
+        cursor: pointer;
+        box-shadow: 0 2px 6px rgba(102, 126, 234, 0.3);
+      }
+      
+      input[type="checkbox"] {
+        transform: scale(1.2);
+        margin-right: 8px;
+      }
+      
+      span {
+        min-width: 40px;
+        text-align: right;
+        font-weight: 600;
+        color: #667eea;
+      }
+      
+      #viewBtns {
+        margin: 15px 0;
+      }
+      
+      #viewBtns button {
+        background: linear-gradient(45deg, #667eea, #764ba2);
+        color: white;
+        border: none;
+        padding: 8px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+      }
+      
+      #viewBtns button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+      }
+      
+      #btns {
+        margin-top: 25px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      
+      button {
+        background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+        color: white;
+        border: none;
+        padding: 12px 20px;
+        border-radius: 10px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 12px rgba(238, 90, 36, 0.3);
+      }
+      
+      button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(238, 90, 36, 0.4);
+      }
+      
+      .formula {
+        background: #2d3748;
+        color: #e2e8f0;
+        padding: 15px;
+        border-radius: 10px;
+        margin-top: 20px;
+        font-family: 'Courier New', monospace;
+        font-size: 12px;
+        line-height: 1.4;
+      }
+      
+      @media (max-width: 768px) {
+        .main-content {
+          flex-direction: column;
+        }
+        
+        .controls {
+          min-width: auto;
+        }
+        
+        #canvas {
+          width: 100% !important;
+          height: auto !important;
+        }
+      }
+    </style>
+</head>
+<body>
+    <div class="container">
+      <h1>💖 3D 爱心分形 💖</h1>
+      <div class="version-info">v3.0 动画版本 - u/v参数动画 + 视角切换</div>
+      
+      <div class="main-content">
+        <canvas id="canvas" width="600" height="600"></canvas>
+        
+        <div class="controls">
+          <h3>🎛️ 控制面板</h3>
+          
+          <div class="row">
+            <label>U 步数</label>
+            <input id="uSteps" type="range" min="20" max="100" value="50" />
+            <span id="uVal">50</span>
+          </div>
+          
+          <div class="row">
+            <label>V 步数</label>
+            <input id="vSteps" type="range" min="30" max="100" value="80" />
+            <span id="vVal">80</span>
+          </div>
+          
+          <div class="row">
+            <label>爱心大小</label>
+            <input id="hSize" type="range" min="0.5" max="2" step="0.1" value="1" />
+            <span id="hVal">1.000</span>
+          </div>
+          
+          <div class="row">
+            <label>参数动画</label>
+            <input id="animate" type="checkbox" />
+            <span id="animateStatus">启用</span>
+          </div>
+          
+          <div class="row">
+            <label>动画速度</label>
+            <input id="animSpeed" type="range" min="0.1" max="2" step="0.1" value="0.5" />
+            <span id="speedVal">0.5</span>
+          </div>
+          
+          <div id="viewBtns" style="margin: 8px 0;">
+            <div style="font-size: 12px; margin-bottom: 4px; font-weight: 600;">视角切换:</div>
+            <div style="display: flex; gap: 4px;">
+              <button id="topView">俯视图</button>
+              <button id="frontView">正视图</button>
+              <button id="sideView">侧视图</button>
+            </div>
+          </div>
+          
+          <div id="btns">
+            <button id="export">导出 PNG</button>
+            <button id="hi">高密度预设</button>
+            <button id="reset">重置视角</button>
+            <button id="saveOrientation">保存朝向</button>
+            <button id="restoreDefault">恢复默认</button>
+          </div>
+          
+          <div class="formula">
+            <strong>💝 爱心参数方程:</strong><br>
+            x = 16sin³(t)<br>
+            y = 13cos(t) - 5cos(2t) - 2cos(3t) - cos(4t)<br>
+            z = 爱心厚度参数
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+    // 获取UI元素
+    const uInput = document.getElementById('uSteps');
+    const vInput = document.getElementById('vSteps');
+    const hInput = document.getElementById('hSize');
+    const animateInput = document.getElementById('animate');
+    const animSpeedInput = document.getElementById('animSpeed');
+    const uVal = document.getElementById('uVal');
+    const vVal = document.getElementById('vVal');
+    const hVal = document.getElementById('hVal');
+    const speedVal = document.getElementById('speedVal');
+    const animateStatus = document.getElementById('animateStatus');
+    
+    // 动画参数
+    let animationEnabled = false;
+    let animationSpeed = 0.5;
+    let animationTime = 0;
+    let baseUSteps = 50;
+    let baseVSteps = 80;
+
+    // 参数化爱心函数 - 使用用户提供的公式
+    function heartFunction(u, v, h) {
+      const x = 16 * Math.pow(Math.sin(u), 3);
+      const y = 13 * Math.cos(u) - 5 * Math.cos(2*u) - 2 * Math.cos(3*u) - Math.cos(4*u);
+      const z = h * v; // 使用h作为厚度控制参数
+      return [x, y, z];
+    }
+
+    // 生成2D爱心轮廓
+    function makeHeart2DShape(steps) {
+      const points = [];
+      for (let i = 0; i < steps; i++) {
+        const t = (i / steps) * 2 * Math.PI;
+        const x = 16 * Math.pow(Math.sin(t), 3);
+        const y = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+        points.push([x, y]);
+      }
+      return points;
+    }
+
+    // 构建3D爱心点阵
+    function buildHearts(uSteps, vSteps, h) {
+      hearts = [];
+      const shape2D = makeHeart2DShape(uSteps);
+      
+      for (let i = 0; i < vSteps; i++) {
+        const v = (i / vSteps) * 2 - 1; // v从-1到1
+        const scale = Math.exp(-v * v * 2); // 高斯分布缩放
+        
+        for (let j = 0; j < shape2D.length; j++) {
+          const [x2d, y2d] = shape2D[j];
+          const x = x2d * scale;
+          const y = y2d * scale;
+          const z = v * h * 20; // 使用h控制厚度
+          
+          // 颜色基于位置
+          const hue = (j / shape2D.length) * 360;
+          const sat = 70 + scale * 30;
+          const light = 50 + scale * 20;
+          const [r, g, b] = hslToRgb(hue/360, sat/100, light/100);
+          
+          hearts.push({ x, y, z, r, g, b });
+        }
+      }
+    }
+
+    // HSL到RGB转换
+    function hslToRgb(h, s, l) {
+      let r, g, b;
+      if (s === 0) {
+        r = g = b = l;
+      } else {
+        const hue2rgb = (p, q, t) => {
+          if (t < 0) t += 1;
+          if (t > 1) t -= 1;
+          if (t < 1/6) return p + (q - p) * 6 * t;
+          if (t < 1/2) return q;
+          if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+          return p;
+        };
+        const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+        const p = 2 * l - q;
+        r = hue2rgb(p, q, h + 1/3);
+        g = hue2rgb(p, q, h);
+        b = hue2rgb(p, q, h - 1/3);
+      }
+      return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+    }
+
+    // 相机参数 - 与v2.0保持一致
+    let camR = 85;
+    let camPhi = Math.PI/2;
+    let camTheta = 0.3;
+    
+    // 默认相机参数
+    const defaultCamR = 85;
+    const defaultCamPhi = Math.PI/2;
+    const defaultCamTheta = 0.3;
+
+    let hearts = [];
+
+    // 保存当前朝向
+    function saveOrientation() {
+      const orientation = { camR, camPhi, camTheta };
+      localStorage.setItem('heartOrientation', JSON.stringify(orientation));
+      alert('朝向已保存！');
+    }
+
+    // 加载保存的朝向
+    function loadOrientation() {
+      const saved = localStorage.getItem('heartOrientation');
+      if (saved) {
+        const orientation = JSON.parse(saved);
+        camR = orientation.camR;
+        camPhi = orientation.camPhi;
+        camTheta = orientation.camTheta;
+        return true;
+      }
+      return false;
+    }
+
+    // 恢复默认朝向
+    function restoreDefault() {
+      camR = defaultCamR;
+      camPhi = defaultCamPhi;
+      camTheta = defaultCamTheta;
+      // 清除localStorage中的保存
+      localStorage.removeItem('heartOrientation');
+      alert('已恢复默认朝向！');
+    }
+    
+    // 视角切换功能 - 与v2.0基础角度保持一致
+    function setTopView() {
+      camR = 85;
+      camPhi = Math.PI/2;
+      camTheta = Math.PI/2; // 俯视图
+    }
+    
+    function setFrontView() {
+      camR = 85;
+      camPhi = Math.PI/2;
+      camTheta = 0; // 正视图（v2.0默认角度）
+    }
+    
+    function setSideView() {
+      camR = 85;
+      camPhi = 0; // 侧视图
+      camTheta = 0;
+    }
+    
+    // 更新动画参数 - 调整为更温和的效果，符合v2.0风格
+    function updateAnimation() {
+      if (animationEnabled) {
+        animationTime += animationSpeed * 0.015;
+        
+        // u参数在基础值附近温和振荡，减少幅度
+        const uVariation = Math.sin(animationTime) * 8;
+        const vVariation = Math.cos(animationTime * 0.7) * 6;
+        
+        const newU = Math.max(20, Math.min(100, baseUSteps + uVariation));
+        const newV = Math.max(30, Math.min(100, baseVSteps + vVariation));
+        
+        uInput.value = newU;
+        vInput.value = newV;
+        
+        uVal.textContent = Math.round(newU);
+        vVal.textContent = Math.round(newV);
+        
+        buildHearts(newU, newV, +hInput.value);
+      }
+    }
+
+    // 获取相机
+    function getCamera() {
+      const x = camR * Math.sin(camPhi) * Math.cos(camTheta);
+      const y = camR * Math.sin(camPhi) * Math.sin(camTheta);
+      const z = camR * Math.cos(camPhi);
+      return [x, y, z];
+    }
+
+    // 投影
+    function project(x, y, z) {
+      const [cx, cy, cz] = getCamera();
+      const dx = x - cx;
+      const dy = y - cy;
+      const dz = z - cz;
+      
+      const d = 300;
+      const px = (dx * d) / (dz + d) + 300;
+      const py = (dy * d) / (dz + d) + 300;
+      
+      return [px, py, dz];
+    }
+
+    // 绘制
+    function draw() {
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+      
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, 600, 600);
+      
+      // 按深度排序
+      const projected = hearts.map(heart => {
+        const [px, py, depth] = project(heart.x, heart.y, heart.z);
+        return { ...heart, px, py, depth };
+      }).sort((a, b) => b.depth - a.depth);
+      
+      // 绘制点
+      projected.forEach(heart => {
+        if (heart.px >= 0 && heart.px < 600 && heart.py >= 0 && heart.py < 600) {
+          ctx.fillStyle = `rgb(${heart.r}, ${heart.g}, ${heart.b})`;
+          ctx.fillRect(heart.px, heart.py, 2, 2);
+        }
+      });
+    }
+
+    // 鼠标交互
+    let isDragging = false;
+    let lastX, lastY;
+
+    document.getElementById('canvas').addEventListener('mousedown', (e) => {
+      isDragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (isDragging) {
+        const deltaX = e.clientX - lastX;
+        const deltaY = e.clientY - lastY;
+        
+        camTheta += deltaX * 0.01;
+        camPhi += deltaY * 0.01;
+        
+        camPhi = Math.max(0.1, Math.min(Math.PI - 0.1, camPhi));
+        
+        lastX = e.clientX;
+        lastY = e.clientY;
+      }
+    });
+
+    document.addEventListener('mouseup', () => {
+      isDragging = false;
+    });
+
+    // 滚轮缩放
+    document.getElementById('canvas').addEventListener('wheel', (e) => {
+      e.preventDefault();
+      camR += e.deltaY * 0.1;
+      camR = Math.max(30, Math.min(200, camR));
+    });
+
+    // 触摸支持
+    let lastTouchX, lastTouchY;
+
+    document.getElementById('canvas').addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const touch = e.touches[0];
+      lastTouchX = touch.clientX;
+      lastTouchY = touch.clientY;
+    });
+
+    document.getElementById('canvas').addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      const touch = e.touches[0];
+      const deltaX = touch.clientX - lastTouchX;
+      const deltaY = touch.clientY - lastTouchY;
+      
+      camTheta += deltaX * 0.01;
+      camPhi += deltaY * 0.01;
+      
+      camPhi = Math.max(0.1, Math.min(Math.PI - 0.1, camPhi));
+      
+      lastTouchX = touch.clientX;
+      lastTouchY = touch.clientY;
+    });
+
+    // 重建爱心
+    function rebuild(){
+      const currentU = +uInput.value;
+      const currentV = +vInput.value;
+      
+      // 更新基础值（用于动画）
+      if (!animationEnabled) {
+        baseUSteps = currentU;
+        baseVSteps = currentV;
+      }
+      
+      uVal.textContent = Math.round(currentU);
+      vVal.textContent = Math.round(currentV);
+      hVal.textContent = parseFloat(hInput.value).toFixed(3);
+      buildHearts(currentU, currentV, +hInput.value);
+    }
+
+    // 事件监听
+    uInput.addEventListener('input', rebuild);
+    vInput.addEventListener('input', rebuild);
+    hInput.addEventListener('input', rebuild);
+    
+    // 动画控制事件
+    animateInput.addEventListener('change', () => {
+      animationEnabled = animateInput.checked;
+      animateStatus.textContent = animationEnabled ? '启用' : '禁用';
+      if (animationEnabled) {
+        baseUSteps = +uInput.value;
+        baseVSteps = +vInput.value;
+      }
+    });
+    
+    animSpeedInput.addEventListener('input', () => {
+      animationSpeed = +animSpeedInput.value;
+      speedVal.textContent = animationSpeed.toFixed(1);
+    });
+    
+    // 视角切换按钮事件
+    document.getElementById('topView').addEventListener('click', setTopView);
+    document.getElementById('frontView').addEventListener('click', setFrontView);
+    document.getElementById('sideView').addEventListener('click', setSideView);
+    
+    document.getElementById('hi').addEventListener('click', ()=>{
+      uInput.value=100;
+      vInput.value=100;
+      rebuild();
+    });
+
+    document.getElementById('reset').addEventListener('click', () => {
+      camR = 85;
+      camPhi = Math.PI/2;
+      camTheta = 0.3;
+    });
+
+    document.getElementById('saveOrientation').addEventListener('click', saveOrientation);
+    document.getElementById('restoreDefault').addEventListener('click', restoreDefault);
+
+    document.getElementById('export').addEventListener('click', () => {
+      const canvas = document.getElementById('canvas');
+      const link = document.createElement('a');
+      link.download = '3d-heart-fractal-v3.png';
+      link.href = canvas.toDataURL();
+      link.click();
+    });
+
+    // 主循环
+    function loop(){
+      requestAnimationFrame(loop);
+      updateAnimation(); // 更新动画参数
+      draw();
+    }
+
+    // 初始化
+    buildHearts(+uInput.value, +vInput.value, +hInput.value);
+    
+    // 尝试加载保存的朝向
+    if (loadOrientation()) {
+      console.log('已加载保存的朝向');
+    }
+    
+    loop();
+
+    // 输出数学公式到控制台
+    console.log('💖 3D爱心参数方程:');
+    console.log('x = 16sin³(t)');
+    console.log('y = 13cos(t) - 5cos(2t) - 2cos(3t) - cos(4t)');
+    console.log('z = 爱心厚度参数');
+    console.log('v3.0 新特性: u/v参数动画 + 视角切换');
+    </script>
+</body>
+</html>

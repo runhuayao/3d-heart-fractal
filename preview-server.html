@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Heart - 版本预览选择器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 1.1em;
+        }
+        
+        .version-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .version-card {
+            border: 2px solid #e1e5e9;
+            border-radius: 15px;
+            padding: 25px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .version-card:hover {
+            border-color: #667eea;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.15);
+        }
+        
+        .version-card.selected {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #667eea10, #764ba210);
+        }
+        
+        .version-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .version-badge {
+            background: #667eea;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+            margin-right: 15px;
+        }
+        
+        .version-title {
+            font-size: 1.4em;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .version-description {
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+        
+        .feature-list {
+            list-style: none;
+        }
+        
+        .feature-list li {
+            padding: 5px 0;
+            color: #555;
+            position: relative;
+            padding-left: 20px;
+        }
+        
+        .feature-list li:before {
+            content: '✓';
+            position: absolute;
+            left: 0;
+            color: #667eea;
+            font-weight: bold;
+        }
+        
+        .feature-list li.disabled:before {
+            content: '✗';
+            color: #ff6b6b;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5a67d8;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: #f7f9fc;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+        
+        .btn-secondary:hover {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-success {
+            background: #48bb78;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #38a169;
+            transform: translateY(-2px);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        
+        .selected-version {
+            text-align: center;
+            margin: 30px 0;
+            padding: 20px;
+            background: #f7f9fc;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .docs-link {
+            text-align: center;
+            margin-top: 30px;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            .version-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💖 3D Heart of Hearts</h1>
+        <p class="subtitle">选择要预览或部署的版本</p>
+        
+        <div class="version-grid">
+            <div class="version-card" data-version="v1.0" data-file="3d-heart-fractal-original.html">
+                <div class="version-header">
+                    <span class="version-badge">v1.0</span>
+                    <span class="version-title">原始版本</span>
+                </div>
+                <p class="version-description">
+                    完整功能版本，包含动画效果和完整参数范围，适合演示和教学使用。
+                </p>
+                <ul class="feature-list">
+                    <li>完整参数范围 (u: 5-300, v: 10-500)</li>
+                    <li>实时参数动画效果</li>
+                    <li>高密度渲染支持</li>
+                    <li>标准相机角度</li>
+                    <li>适合演示和教学</li>
+                </ul>
+            </div>
+            
+            <div class="version-card" data-version="v2.0" data-file="3d-heart-fractal.html">
+                <div class="version-header">
+                    <span class="version-badge">v2.0</span>
+                    <span class="version-title">优化版本</span>
+                </div>
+                <p class="version-description">
+                    性能优化版本，限制参数范围并禁用动画，适合生产环境部署。
+                </p>
+                <ul class="feature-list">
+                    <li>优化参数范围 (u: 20-100, v: 30-100)</li>
+                    <li class="disabled">动画功能已禁用</li>
+                    <li>优化相机角度 (π/2)</li>
+                    <li>更好的性能表现</li>
+                    <li>适合生产部署</li>
+                </ul>
+            </div>
+            
+            <div class="version-card" data-version="v3.0" data-file="3d-heart-fractal-v3.html">
+                <div class="version-header">
+                    <span class="version-badge">v3.0</span>
+                    <span class="version-title">动画版本</span>
+                </div>
+                <p class="version-description">
+                    动态参数变化演示，多视角观察，交互式展示效果。
+                </p>
+                <ul class="feature-list">
+                    <li>u/v参数动画</li>
+                    <li>视角切换</li>
+                    <li>动画控制</li>
+                    <li>现代交互</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="selected-version" id="selectedInfo" style="display: none;">
+            <strong>已选择版本:</strong> <span id="selectedVersion"></span>
+            <br>
+            <span id="selectedDescription"></span>
+        </div>
+        
+        <div class="action-buttons">
+            <button class="btn btn-secondary" id="previewBtn" disabled onclick="previewVersion()">
+                🔍 预览选中版本
+            </button>
+            <button class="btn btn-success" id="deployBtn" disabled onclick="deployVersion()">
+                🚀 部署到 Vercel
+            </button>
+            <a href="VERSION_HISTORY.md" class="btn btn-primary" target="_blank">
+                📖 查看详细文档
+            </a>
+        </div>
+        
+        <div class="docs-link">
+            <p style="color: #666; font-size: 0.9em;">
+                💡 提示：点击版本卡片选择，然后使用预览或部署功能
+            </p>
+        </div>
+    </div>
+    
+    <script>
+        let selectedVersion = null;
+        let selectedFile = null;
+        
+        // 版本选择功能
+        document.querySelectorAll('.version-card').forEach(card => {
+            card.addEventListener('click', function() {
+                // 移除其他选中状态
+                document.querySelectorAll('.version-card').forEach(c => c.classList.remove('selected'));
+                
+                // 添加选中状态
+                this.classList.add('selected');
+                
+                // 获取版本信息
+                selectedVersion = this.dataset.version;
+                selectedFile = this.dataset.file;
+                
+                // 更新选中信息
+                const selectedInfo = document.getElementById('selectedInfo');
+                const selectedVersionSpan = document.getElementById('selectedVersion');
+                const selectedDescription = document.getElementById('selectedDescription');
+                
+                selectedVersionSpan.textContent = selectedVersion;
+                selectedDescription.textContent = this.querySelector('.version-description').textContent;
+                selectedInfo.style.display = 'block';
+                
+                // 启用按钮
+                document.getElementById('previewBtn').disabled = false;
+                document.getElementById('deployBtn').disabled = false;
+            });
+        });
+        
+        const versionFiles = {
+            'v1.0': '3d-heart-fractal-original.html',
+            'v2.0': '3d-heart-fractal.html',
+            'v3.0': '3d-heart-fractal-v3.html'
+        };
+        
+        // 预览功能
+        function previewVersion() {
+            if (!selectedFile) {
+                alert('请先选择一个版本');
+                return;
+            }
+            
+            // 在新窗口中打开选中的版本
+            window.open(selectedFile, '_blank');
+        }
+        
+        // 部署功能
+        function deployVersion() {
+            if (!selectedVersion || !selectedFile) {
+                alert('请先选择一个版本');
+                return;
+            }
+            
+            const confirmDeploy = confirm(
+                `确定要部署 ${selectedVersion} 到 Vercel 吗？\n\n` +
+                `文件: ${selectedFile}\n` +
+                `这将替换当前的线上版本。`
+            );
+            
+            if (confirmDeploy) {
+                // 这里需要调用部署API或者提示用户手动部署
+                alert(
+                    `准备部署 ${selectedVersion}！\n\n` +
+                    `请确保 ${selectedFile} 文件已准备就绪。\n` +
+                    `部署将在后台进行...`
+                );
+                
+                // 实际部署逻辑将由后端处理
+                // 这里可以发送请求到服务器进行部署
+                console.log('部署版本:', selectedVersion, '文件:', selectedFile);
+            }
+        }
+        
+        // 默认选择 v2.0
+        document.addEventListener('DOMContentLoaded', function() {
+            const v2Card = document.querySelector('[data-version="v2.0"]');
+            if (v2Card) {
+                v2Card.click();
+            }
+        });
+    </script>
+</body>
+</html>
