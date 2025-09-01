@@ -108,13 +108,13 @@
       </div>
       <div class="row">
         <label>u 步数</label>
-        <input id="uSteps" type="range" min="20" max="120" value="60" />
-        <span id="uVal">60</span>
+        <input id="uSteps" type="range" min="20" max="100" value="50" />
+        <span id="uVal">50</span>
       </div>
       <div class="row">
         <label>v 步数</label>
-        <input id="vSteps" type="range" min="60" max="300" value="160" />
-        <span id="vVal">160</span>
+        <input id="vSteps" type="range" min="30" max="100" value="80" />
+        <span id="vVal">80</span>
       </div>
       <div class="row">
         <label>爱心大小</label>
@@ -122,14 +122,16 @@
         <span id="hVal">0.060</span>
       </div>
       <div class="row">
-        <label>自动旋转</label>
-        <input id="spin" type="checkbox" checked />
-        <span></span>
+        <label>参数动画</label>
+        <input id="animate" type="checkbox" disabled />
+        <span>已禁用</span>
       </div>
       <div id="btns">
         <button id="export">导出 PNG</button>
         <button id="hi">高密度预设</button>
         <button id="reset">重置视角</button>
+        <button id="saveOrientation">保存朝向</button>
+        <button id="restoreDefault">恢复默认</button>
       </div>
     </div>
   </div>
@@ -160,10 +162,12 @@
     const uInput = document.getElementById('uSteps');
     const vInput = document.getElementById('vSteps');
     const hInput = document.getElementById('hSize');
-    const sInput = document.getElementById('spin');
+    const animateInput = document.getElementById('animate');
     const uVal = document.getElementById('uVal');
     const vVal = document.getElementById('vVal');
     const hVal = document.getElementById('hVal');
+    
+    // 移除了动画参数
 
     // 参数化爱心函数 - 使用用户提供的公式
     function paramHeart(u, v) {
@@ -239,7 +243,50 @@
     }
 
     // 相机参数
-    let camR=85, camPhi=0.6, camTheta=0.2;
+    let camR=85, camPhi=Math.PI/2, camTheta=0;
+    
+    // 默认相机参数
+    const defaultCamR = 85;
+    const defaultCamPhi = Math.PI/2;
+    const defaultCamTheta = 0;
+    
+    // 保存相机朝向到localStorage
+    function saveOrientation() {
+      const orientation = {
+        camR: camR,
+        camPhi: camPhi,
+        camTheta: camTheta
+      };
+      localStorage.setItem('heartOrientation', JSON.stringify(orientation));
+      alert('朝向已保存！');
+    }
+    
+    // 从localStorage加载相机朝向
+    function loadOrientation() {
+      const saved = localStorage.getItem('heartOrientation');
+      if (saved) {
+        try {
+          const orientation = JSON.parse(saved);
+          camR = orientation.camR || defaultCamR;
+          camPhi = orientation.camPhi || defaultCamPhi;
+          camTheta = orientation.camTheta || defaultCamTheta;
+          return true;
+        } catch (e) {
+          console.warn('加载保存的朝向失败:', e);
+        }
+      }
+      return false;
+    }
+    
+    // 恢复默认朝向
+    function restoreDefault() {
+      camR = defaultCamR;
+      camPhi = defaultCamPhi;
+      camTheta = defaultCamTheta;
+      // 清除localStorage中的保存
+      localStorage.removeItem('heartOrientation');
+      alert('已恢复默认朝向！');
+    }
 
     // 获取相机
     function getCamera(){
@@ -335,10 +382,13 @@
 
     // 重建爱心
     function rebuild(){
-      uVal.textContent=uInput.value;
-      vVal.textContent=vInput.value;
-      hVal.textContent=parseFloat(hInput.value).toFixed(3);
-      buildHearts(+uInput.value, +vInput.value, +hInput.value);
+      const currentU = +uInput.value;
+      const currentV = +vInput.value;
+      
+      uVal.textContent = Math.round(currentU);
+      vVal.textContent = Math.round(currentV);
+      hVal.textContent = parseFloat(hInput.value).toFixed(3);
+      buildHearts(currentU, currentV, +hInput.value);
     }
 
     // 事件监听
@@ -348,16 +398,20 @@
     
     document.getElementById('hi').addEventListener('click', ()=>{
       uInput.value=100;
-      vInput.value=260;
+      vInput.value=100;
       hInput.value=0.055;
       rebuild();
     });
     
     document.getElementById('reset').addEventListener('click', ()=>{
       camR=85;
-      camPhi=0.6;
-      camTheta=0.2;
+      camPhi=Math.PI/2;
+      camTheta=0;
     });
+    
+    document.getElementById('saveOrientation').addEventListener('click', saveOrientation);
+    
+    document.getElementById('restoreDefault').addEventListener('click', restoreDefault);
     
     document.getElementById('export').addEventListener('click', ()=>{
       const a=document.createElement('a');
@@ -369,13 +423,20 @@
     // 动画循环
     function loop(){
       requestAnimationFrame(loop);
-      if (sInput.checked) camPhi += 0.002;
       draw();
     }
 
     // 初始化
     window.addEventListener('resize', ()=>{ resize(); });
     resize();
+    
+    // 加载保存的朝向
+    if (loadOrientation()) {
+      console.log('已加载保存的朝向');
+    } else {
+      console.log('使用默认朝向');
+    }
+    
     rebuild();
     loop();
 
